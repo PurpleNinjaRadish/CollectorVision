@@ -23,13 +23,13 @@ jobs:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-java@v4
+        id: java
         with:
           distribution: temurin
           java-version: "17"
 
-      - uses: android-actions/setup-android@v3
-
       - uses: gradle/actions/setup-gradle@v4
+        id: gradle
         with:
           gradle-version: "8.11.1"
 
@@ -64,14 +64,18 @@ jobs:
         if: failure()
         shell: bash
         run: |
+          touch build.log
           {
             echo "Build ${{ github.run_number }} failed at commit ${{ github.sha }}."
+            echo
+            echo "Steps: java=${{ steps.java.outcome }} gradle=${{ steps.gradle.outcome }} build=${{ steps.build.outcome }}"
+            echo "ANDROID_HOME=$ANDROID_HOME"
             echo
             echo '```'
             grep -E "^e: |error:|What went wrong|Could not|FAILURE|Unresolved|> " build.log | head -150 || true
             echo '```'
           } > failure.md
-          tail -400 build.log > build-tail.log
+          { echo "log for build ${{ github.run_number }}"; tail -400 build.log; } > build-tail.log
 
       - name: Publish failure log
         if: failure()
