@@ -1,0 +1,85 @@
+name: SortScan APK
+
+on:
+  push:
+    branches: [android-app]
+    paths:
+      - "android/**"
+      - "collector_vision/weights/**"
+      - ".github/workflows/android-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sortscan-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Build APK
+        id: build
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle -p android assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
+
+      - name: Prepare APK
+        if: success()
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk "dist/SortScan-0.1.${{ github.run_number }}.apk"
+
+      - name: Publish APK release
+        if: success()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: sortscan-v0.1.${{ github.run_number }}
+          name: SortScan 0.1.${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          body: |
+            SortScan Android build ${{ github.run_number }} from commit ${{ github.sha }}.
+            Download the APK below on your phone and open it to install (allow installs from your browser if asked).
+          files: dist/*.apk
+
+      - name: Summarize failure
+        if: failure()
+        shell: bash
+        run: |
+          {
+            echo "Build ${{ github.run_number }} failed at commit ${{ github.sha }}."
+            echo
+            echo '```'
+            grep -E "^e: |error:|What went wrong|Could not|FAILURE|Unresolved|> " build.log | head -150 || true
+            echo '```'
+          } > failure.md
+          tail -400 build.log > build-tail.log
+
+      - name: Publish failure log
+        if: failure()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: sortscan-build-log-${{ github.run_number }}
+          name: SortScan build ${{ github.run_number }} failed
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          body_path: failure.md
+          files: build-tail.log
