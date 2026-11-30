@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -41,6 +42,7 @@ import com.purpleninjaradish.sortscan.MainViewModel
 
 private enum class Tab(val label: String, val icon: ImageVector) {
     SCAN("Scan", Icons.Filled.Search),
+    SORT("Sort", Icons.Filled.Build),
     COLLECTION("Cards", Icons.Filled.List),
     EXPORT("Export", Icons.Filled.Share),
     SETTINGS("Settings", Icons.Filled.Settings),
@@ -83,6 +85,7 @@ fun SortScanApp(viewModel: MainViewModel) {
             } else {
                 when (Tab.entries[tab]) {
                     Tab.SCAN -> ScanScreen(viewModel)
+                    Tab.SORT -> SortScreen(viewModel)
                     Tab.COLLECTION -> CollectionScreen(viewModel)
                     Tab.EXPORT -> ExportScreen(viewModel)
                     Tab.SETTINGS -> SettingsScreen(viewModel)

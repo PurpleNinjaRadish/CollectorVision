@@ -155,6 +155,7 @@ class CatalogStore(context: Context) {
                             collectorNumber = f.getOrElse(4) { "" },
                             rarity = f.getOrElse(5) { "" },
                             finishes = f.getOrElse(6) { "" }.split(',').filter { it.isNotEmpty() },
+                            oracleId = f.getOrElse(7) { "" },
                         )
                     )
                 }
@@ -176,6 +177,7 @@ class CatalogStore(context: Context) {
             text(metadata, "collector_number").ifEmpty { text(metadata, "number") },
             text(metadata, "rarity"),
             finishList,
+            text(record.optJSONObject("identifiers"), "scryfall_oracle"),
         )
         return fields.joinToString("\t") { it.replace('\t', ' ').replace('\n', ' ') }
     }

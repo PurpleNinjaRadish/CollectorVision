@@ -8,6 +8,7 @@ class CatalogCard(
     val collectorNumber: String,
     val rarity: String,
     val finishes: List<String>,
+    val oracleId: String,
 )
 
 class CatalogMatch(

@@ -102,10 +102,15 @@ fun ScanScreen(viewModel: MainViewModel) {
 }
 
 @Composable
-private fun CameraFeed(torchOn: Boolean, onFrame: (Bitmap) -> Unit) {
+internal fun CameraFeed(torchOn: Boolean, onFrame: (Bitmap) -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val previewView = remember { PreviewView(context).apply { scaleType = PreviewView.ScaleType.FILL_CENTER } }
+    val previewView = remember {
+        PreviewView(context).apply {
+            scaleType = PreviewView.ScaleType.FILL_CENTER
+            keepScreenOn = true
+        }
+    }
     val executor = remember { Executors.newSingleThreadExecutor() }
     var camera by remember { mutableStateOf<Camera?>(null) }
 
@@ -156,7 +161,7 @@ private fun CameraFeed(torchOn: Boolean, onFrame: (Bitmap) -> Unit) {
         camera?.cameraControl?.enableTorch(torchOn)
     }
 
-    AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
+    AndroidView(factory = { previewView }, modifier = modifier.fillMaxSize())
 }
 
 @Composable
