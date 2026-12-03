@@ -115,6 +115,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val sortDataText: StateFlow<String> = sortDataStatus.asStateFlow()
     private val sortDataReady = MutableStateFlow(false)
     val sortDataLoaded: StateFlow<Boolean> = sortDataReady.asStateFlow()
+    private val sortDataCosts = MutableStateFlow(false)
+    val sortDataHasManaCosts: StateFlow<Boolean> = sortDataCosts.asStateFlow()
 
     private val sortConfigState = MutableStateFlow(readSortConfig())
     val sortConfig: StateFlow<SortConfig> = sortConfigState.asStateFlow()
@@ -146,6 +148,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 runCatching { sortData.load() }
                     .onSuccess {
                         sortDataReady.value = true
+                        sortDataCosts.value = sortData.hasManaCosts
                         sortDataStatus.value = "Card data from ${sortData.updatedAt().take(10)}"
                     }
                     .onFailure { sortDataStatus.value = "Card data is damaged. Download it again." }
@@ -337,6 +340,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 sortData.install { sortDataStatus.value = it }
                 sortDataReady.value = true
+                sortDataCosts.value = sortData.hasManaCosts
                 sortDataStatus.value = "Card data from ${sortData.updatedAt().take(10)}"
             } catch (error: Throwable) {
                 sortDataStatus.value = "Download failed: ${error.message}"
@@ -362,6 +366,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val config = sortConfigState.value
         if (config.preset.needsCardData && !sortDataReady.value) {
             messageState.value = "Download the card data first: ${config.preset.label} sorting needs it."
+            return
+        }
+        if (config.preset.needsManaCosts && !sortDataCosts.value) {
+            messageState.value = "Tap Update card data first: ${config.preset.label} sorting needs mana costs."
             return
         }
         sortJob = viewModelScope.launch(Dispatchers.IO) { runSort(config) }

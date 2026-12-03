@@ -16,6 +16,7 @@ class CardTraits(
     val manaValue: Double,
     val typeLine: String,
     val canonicalRarity: String,
+    val manaCost: String,
 )
 
 /**
@@ -32,6 +33,9 @@ class SortData(context: Context) {
 
     val isInstalled: Boolean get() = tableFile.exists() && infoFile.exists()
     val isLoaded: Boolean get() = byOracleId.isNotEmpty()
+
+    @Volatile var hasManaCosts: Boolean = false
+        private set
 
     fun updatedAt(): String = runCatching { JSONObject(infoFile.readText()).optString("updated_at") }.getOrDefault("")
 
@@ -79,7 +83,7 @@ class SortData(context: Context) {
         }
         if (count < 1000) throw IllegalStateException("Card data looked incomplete ($count cards).")
         temp.renameTo(tableFile)
-        infoFile.writeText(JSONObject().put("updated_at", updatedAt).put("cards", count).toString())
+        infoFile.writeText(JSONObject().put("updated_at", updatedAt).put("cards", count).put("format", FORMAT).toString())
         load()
     }
 
@@ -96,6 +100,7 @@ class SortData(context: Context) {
                     manaValue = f[2].toDoubleOrNull() ?: 0.0,
                     typeLine = f[4],
                     canonicalRarity = f[5],
+                    manaCost = f.getOrElse(6) { "" },
                 )
                 oracle[f[0]] = traits
                 val name = f[1].lowercase()
@@ -105,6 +110,7 @@ class SortData(context: Context) {
         }
         byOracleId = oracle
         byName = names
+        hasManaCosts = runCatching { JSONObject(infoFile.readText()).optInt("format", 1) >= FORMAT }.getOrDefault(false)
     }
 
     private fun readCard(reader: JsonReader): String? {
@@ -116,6 +122,8 @@ class SortData(context: Context) {
         var faceColors: List<String>? = null
         var faceTypeLine = ""
         var rarity = ""
+        var manaCost = ""
+        var faceManaCost = ""
         reader.beginObject()
         while (reader.hasNext()) {
             when (reader.nextName()) {
@@ -125,6 +133,7 @@ class SortData(context: Context) {
                 "type_line" -> typeLine = nextString(reader)
                 "colors" -> colors = stringArray(reader)
                 "rarity" -> rarity = nextString(reader)
+                "mana_cost" -> manaCost = nextString(reader)
                 "card_faces" -> {
                     reader.beginArray()
                     var first = true
@@ -139,6 +148,10 @@ class SortData(context: Context) {
                                 "type_line" -> {
                                     val value = nextString(reader)
                                     if (first) faceTypeLine = value
+                                }
+                                "mana_cost" -> {
+                                    val value = nextString(reader)
+                                    if (first) faceManaCost = value
                                 }
                                 else -> reader.skipValue()
                             }
@@ -155,7 +168,8 @@ class SortData(context: Context) {
         if (oracleId.isEmpty() || name.isEmpty()) return null
         val colorText = (colors ?: faceColors ?: emptyList()).joinToString("")
         val type = typeLine.ifEmpty { faceTypeLine }
-        return listOf(oracleId, name, manaValue.toString(), colorText, type, rarity)
+        val cost = manaCost.ifEmpty { faceManaCost }
+        return listOf(oracleId, name, manaValue.toString(), colorText, type, rarity, cost)
             .joinToString("\t") { it.replace('\t', ' ').replace('\n', ' ') }
     }
 
@@ -195,5 +209,6 @@ class SortData(context: Context) {
 
     companion object {
         const val BULK_LIST_URL = "https://api.scryfall.com/bulk-data"
+        const val FORMAT = 2
     }
 }

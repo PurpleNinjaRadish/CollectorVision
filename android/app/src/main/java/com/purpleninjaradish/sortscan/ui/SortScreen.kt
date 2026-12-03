@@ -60,6 +60,7 @@ fun SortScreen(viewModel: MainViewModel) {
     val run by viewModel.sortRun.collectAsStateWithLifecycle()
     val dataReady by viewModel.sortDataLoaded.collectAsStateWithLifecycle()
     val dataText by viewModel.sortDataText.collectAsStateWithLifecycle()
+    val dataHasCosts by viewModel.sortDataHasManaCosts.collectAsStateWithLifecycle()
     val scan by viewModel.scan.collectAsStateWithLifecycle()
 
     fun granted(permission: String) = ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
@@ -128,6 +129,13 @@ fun SortScreen(viewModel: MainViewModel) {
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    if (dataReady && config.preset.needsManaCosts && !dataHasCosts) {
+                        Text(
+                            "This preset needs mana costs, which your copy of the card data doesn't have yet. Tap Update card data.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
                     OutlinedButton(onClick = viewModel::downloadSortData, enabled = !run.running) {
                         Text(if (dataReady) "Update card data" else "Download card data")
                     }
